@@ -1,9 +1,0 @@
-# D-Bus activation for the tailtoss window.
-#
-# The .desktop entry declares DBusActivatable=true, but that alone is not enough:
-# without this service file the name is not activatable, so `gio launch` cannot hand a
-# running instance an XDG activation token — and on Wayland that token is the only way
-# to raise an existing window. @BIN@ is substituted by install.sh.
-[D-BUS Service]
-Name=com.github.oliver.tailtoss
-Exec=@BIN@

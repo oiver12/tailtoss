@@ -8,5 +8,4 @@ Terminal=false
 Categories=Utility;Network;FileTransfer;
 Keywords=taildrop;tailscale;airdrop;send;share;clipboard;
 StartupNotify=true
-DBusActivatable=true
 StartupWMClass=com.github.oliver.tailtoss

@@ -47,7 +47,7 @@ That builds in release mode and installs, all under `$HOME`:
 |---|---|
 | `~/.local/bin/tailtoss`, `~/.local/bin/tailtoss-ui` | the two binaries |
 | `~/.local/share/icons/hicolor/scalable/apps/tailtoss*.svg` | tray and app icon |
-| `~/.local/share/applications/com.github.oliver.tailtoss.desktop` | launcher entry (`DBusActivatable`) |
+| `~/.local/share/applications/com.github.oliver.tailtoss.desktop` | launcher entry |
 | `~/.local/share/metainfo/com.github.oliver.tailtoss.metainfo.xml` | AppStream metadata |
 | `~/.config/systemd/user/tailtoss-recv.service` | the Taildrop receiver |
 | `~/.config/systemd/user/tailtoss-daemon.service` | tray + clipboard sync (optional, see below) |
@@ -206,8 +206,16 @@ depend on DNS being healthy.
 
 ## Troubleshooting
 
-**The tray icon is missing.** COSMIC's tray support is young. Check the Status Area
-applet is on your panel, then `busctl --user list | grep StatusNotifier`. tailtoss keeps
+**The tray icon is missing.** First check the daemon is actually running:
+`tailtoss doctor` reports it. Autostart entries are turned into systemd units very early,
+before your session's PATH is available, which is why the installed entry uses an
+absolute `Exec=` path — if you hand-edit it to a bare `tailtoss`, the entry is silently
+skipped and nothing starts. Then check the Status Area applet is on your panel, and
+`busctl --user list | grep StatusNotifier`.
+
+**The tray icon is there but blank.** The panel recolours `-symbolic` icons to its own
+foreground; a non-symbolic icon keeps its own colours and can vanish against the panel.
+`tray.icon` should normally be `tailtoss-symbolic`. tailtoss keeps
 its item registered across panel restarts, and *the window and CLI work regardless* —
 the tray is a convenience, never the only path.
 
@@ -218,9 +226,16 @@ application: if it has exited, the content is gone unless a clipboard manager ke
 **Nothing arrives.** `systemctl --user status tailtoss-recv`, then `tailtoss doctor`.
 Files sit in the Taildrop inbox until the receiver runs, so they are not lost.
 
-**The window will not focus from the tray.** Wayland only allows raising a window with an
-activation token, which comes from the `DBusActivatable` desktop entry — make sure
-`./install.sh` has run, so `gio launch` can be used.
+**Opening the window does nothing / hangs.** The app is deliberately *not*
+`DBusActivatable`, and no D-Bus service file is installed. Making it activatable
+deadlocks it: dbus-daemon starts `tailtoss-ui` to acquire the name, while libcosmic's
+single-instance check asks D-Bus about that same name and waits for the activation it is
+itself meant to complete. If an old `~/.local/share/dbus-1/services/com.github.oliver.tailtoss.service`
+is still around, delete it (a re-run of `./install.sh` does this for you).
+
+**The window opens but does not come to the front.** Wayland only lets a window raise
+itself with an activation token, and a plain spawn has none. The window is opened, just
+possibly behind others.
 
 ## Development
 

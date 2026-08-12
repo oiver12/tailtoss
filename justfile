@@ -8,7 +8,6 @@ service_dir  := env('HOME') / '.config/systemd/user'
 autostart    := env('HOME') / '.config/autostart'
 config_dir   := env('HOME') / '.config/tailtoss'
 app_id       := 'com.github.oliver.tailtoss'
-dbus_dir     := env('HOME') / '.local/share/dbus-1/services'
 fake         := justfile_directory() / 'tests/fixtures/fake-tailscale'
 
 default: build
@@ -79,6 +78,5 @@ uninstall:
     rm -f {{icon_dir}}/tailtoss.svg {{icon_dir}}/tailtoss-symbolic.svg
     rm -f {{app_dir}}/{{app_id}}.desktop
     rm -f {{metainfo_dir}}/{{app_id}}.metainfo.xml
-    rm -f {{dbus_dir}}/{{app_id}}.service
     -systemctl --user daemon-reload
     @echo "Config kept at {{config_dir}} — remove it by hand if you want a clean slate."

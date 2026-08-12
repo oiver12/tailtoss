@@ -9,7 +9,6 @@ ICON_DIR="$HOME/.local/share/icons/hicolor/scalable/apps"
 APP_DIR="$HOME/.local/share/applications"
 METAINFO_DIR="$HOME/.local/share/metainfo"
 SERVICE_DIR="$HOME/.config/systemd/user"
-DBUS_DIR="$HOME/.local/share/dbus-1/services"
 AUTOSTART_DIR="$HOME/.config/autostart"
 CONFIG_DIR="$HOME/.config/tailtoss"
 
@@ -112,12 +111,9 @@ ok "desktop entry -> $APP_DIR"
 install -Dm0644 "$REPO_DIR/resources/$APP_ID.metainfo.xml" "$METAINFO_DIR/$APP_ID.metainfo.xml"
 ok "metainfo -> $METAINFO_DIR"
 
-# D-Bus activation, so the tray can raise an already-open window (Wayland needs an
-# activation token, which only a real activation provides).
-mkdir -p "$DBUS_DIR"
-sed "s|@BIN@|$BIN_DIR/tailtoss-ui|" "$REPO_DIR/resources/$APP_ID.service.in" > "$DBUS_DIR/$APP_ID.service"
-chmod 0644 "$DBUS_DIR/$APP_ID.service"
-ok "dbus activation -> $DBUS_DIR"
+# Remove the D-Bus activation file shipped by earlier versions: making this app
+# activatable deadlocks it against its own single-instance check.
+rm -f "$HOME/.local/share/dbus-1/services/$APP_ID.service"
 
 mkdir -p "$CONFIG_DIR"
 if [ -f "$CONFIG_DIR/config.toml" ]; then
