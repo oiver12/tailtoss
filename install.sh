@@ -104,7 +104,9 @@ install -Dm0644 "$REPO_DIR/resources/tailtoss.svg"          "$ICON_DIR/tailtoss.
 install -Dm0644 "$REPO_DIR/resources/tailtoss-symbolic.svg" "$ICON_DIR/tailtoss-symbolic.svg"
 ok "icons -> $ICON_DIR"
 
-install -Dm0644 "$REPO_DIR/resources/$APP_ID.desktop" "$APP_DIR/$APP_ID.desktop"
+mkdir -p "$APP_DIR"
+sed "s|@BIN@|$BIN_DIR|" "$REPO_DIR/resources/$APP_ID.desktop.in" > "$APP_DIR/$APP_ID.desktop"
+chmod 0644 "$APP_DIR/$APP_ID.desktop"
 ok "desktop entry -> $APP_DIR"
 
 install -Dm0644 "$REPO_DIR/resources/$APP_ID.metainfo.xml" "$METAINFO_DIR/$APP_ID.metainfo.xml"
@@ -158,9 +160,18 @@ fi
 
 case "$DAEMON_MODE" in
     autostart)
-        install -Dm0644 "$REPO_DIR/resources/$APP_ID.daemon.desktop" "$AUTOSTART_DIR/$APP_ID.daemon.desktop"
+        mkdir -p "$AUTOSTART_DIR"
+        sed "s|@BIN@|$BIN_DIR|" "$REPO_DIR/resources/$APP_ID.daemon.desktop.in" > "$AUTOSTART_DIR/$APP_ID.daemon.desktop"
+        chmod 0644 "$AUTOSTART_DIR/$APP_ID.daemon.desktop"
         systemctl --user disable --now tailtoss-daemon.service 2>/dev/null || true
-        ok "tray/clipboard daemon starts at login (autostart entry)"
+        # daemon-reload re-runs the xdg autostart generator, so the unit exists now
+        # rather than only after the next login.
+        systemctl --user daemon-reload 2>/dev/null || true
+        if systemctl --user cat "app-$APP_ID.daemon@autostart.service" >/dev/null 2>&1; then
+            ok "tray/clipboard daemon starts at login (autostart entry)"
+        else
+            warn "the autostart entry did not produce a unit; check 'Exec=' in $AUTOSTART_DIR/$APP_ID.daemon.desktop"
+        fi
         ;;
     service)
         rm -f "$AUTOSTART_DIR/$APP_ID.daemon.desktop"

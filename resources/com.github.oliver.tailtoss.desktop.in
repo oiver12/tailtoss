@@ -2,7 +2,7 @@
 Type=Application
 Name=tailtoss
 Comment=Send files and clipboard content to your other Tailscale devices
-Exec=tailtoss-ui
+Exec=@BIN@/tailtoss-ui
 Icon=tailtoss
 Terminal=false
 Categories=Utility;Network;FileTransfer;

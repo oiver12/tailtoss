@@ -80,8 +80,10 @@ enabled = true
 # Seconds between device-list refreshes in the tray menu.
 refresh_secs = 15
 
-# Tray icon name, resolved from the icon theme path (see README).
-icon = "tailtoss"
+# Tray icon name, resolved from the icon theme path (see README). The -symbolic
+# variant is recoloured by the panel to match its foreground; the plain "tailtoss"
+# icon has a fixed colour and can be hard to see on some panels.
+icon = "tailtoss-symbolic"
 
 [ui]
 # Seconds between device-list refreshes in the window.

@@ -127,7 +127,7 @@ impl Default for Tray {
         Self {
             enabled: true,
             refresh_secs: 15,
-            icon: "tailtoss".into(),
+            icon: "tailtoss-symbolic".into(),
         }
     }
 }
