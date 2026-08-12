@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# A stand-in for the `tailscale` CLI, so the send path can be exercised with no peer
+# online. Point tailtoss at it with TAILTOSS_TAILSCALE_BIN.
+#
+# Knobs:
+#   FAKE_INBOX=<dir>  where `file cp` deposits files (default: a temp dir)
+#   FAKE_FAIL=1       `file cp` exits 1 with an error on stderr
+#   FAKE_HANG=1       `file cp` produces no output and never exits (tests the stall timer)
+#   FAKE_SLOW=<secs>  how long `file cp` takes (default 1)
+set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+FAKE_INBOX="${FAKE_INBOX:-${TMPDIR:-/tmp}/tailtoss-fake-inbox}"
+mkdir -p "$FAKE_INBOX"
+
+log_argv() { [ -n "${FAKE_ARGV_LOG:-}" ] && printf '%s\n' "$*" >> "$FAKE_ARGV_LOG"; return 0; }
+
+case "${1:-}" in
+  status)
+    cat "$HERE/status-online.json"; exit 0 ;;
+  version)
+    echo "1.98.10 (fake)"; exit 0 ;;
+  file)
+    shift
+    case "${1:-}" in
+      cp)
+        shift
+        log_argv "file cp $*"
+        if [ "${1:-}" = "--targets" ]; then
+          printf '100.85.51.107\tpop-os\n'
+          printf '100.93.2.39\toliverbaumgartner-hp-elitebook-850-g5\toffline; last seen 965h10m0s ago\n'
+          exit 0
+        fi
+        [ "${FAKE_HANG:-0}" = "1" ] && { sleep 3600; exit 0; }
+        # Collect file operands (everything that is not a flag or the trailing target).
+        files=(); name=""; prev=""
+        for a in "$@"; do
+          case "$a" in
+            --*) prev="$a"; continue ;;
+          esac
+          case "$prev" in
+            --name) name="$a"; prev=""; continue ;;
+            --update-interval) prev=""; continue ;;
+          esac
+          prev=""
+          case "$a" in *:) target="$a" ;; *) files+=("$a") ;; esac
+        done
+        if [ "${FAKE_FAIL:-0}" = "1" ]; then
+          echo "fake: peer refused the transfer" >&2; exit 1
+        fi
+        total=0
+        for f in "${files[@]}"; do
+          sz=$(stat -c %s "$f" 2>/dev/null || echo 0); total=$((total+sz))
+        done
+        slow="${FAKE_SLOW:-1}"
+        steps=4
+        for i in $(seq 1 $steps); do
+          sent=$(( total * i / steps ))
+          printf '%s %s/%s\r' "$(basename "${files[0]:-file}")" "$sent" "$total"
+          sleep "$(echo "$slow $steps" | awk '{print $1/$2}')"
+        done
+        echo
+        for f in "${files[@]}"; do
+          dest="${name:-$(basename "$f")}"
+          cp -- "$f" "$FAKE_INBOX/$dest"
+          echo "sent $dest to ${target:-unknown}"
+        done
+        exit 0 ;;
+      get)
+        shift
+        dir=""; for a in "$@"; do case "$a" in --*) ;; *) dir="$a" ;; esac; done
+        [ -z "$dir" ] && { echo "fake: no target dir" >&2; exit 1; }
+        mkdir -p "$dir"
+        while true; do
+          for f in "$FAKE_INBOX"/*; do
+            [ -e "$f" ] || continue
+            mv -- "$f" "$dir/"
+            echo "received $(basename "$f") from pop-os"
+          done
+          sleep 0.3
+          [ "${FAKE_GET_ONCE:-0}" = "1" ] && exit 0
+        done ;;
+    esac ;;
+esac
+echo "fake-tailscale: unhandled: $*" >&2
+exit 2

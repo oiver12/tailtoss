@@ -1,0 +1,4 @@
+# `stable` currently resolves to 1.95.0; libcosmic needs >= 1.90.
+# Pinning an exact version here would make rustup download a toolchain we don't have.
+[toolchain]
+channel = "stable"

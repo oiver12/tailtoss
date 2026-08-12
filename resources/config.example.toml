@@ -1,0 +1,94 @@
+# tailtoss configuration — ~/.config/tailtoss/config.toml
+#
+# Written on first run. Your comments and formatting are preserved when tailtoss
+# edits this file (e.g. when you pick a default device from the tray).
+#
+# The CLI re-reads this file on every invocation. After editing it, restart the
+# daemon to pick up tray/receive changes:  systemctl --user restart tailtoss-daemon
+
+[general]
+# Device to send to when none is given on the command line.
+# Matches hostname, MagicDNS name, or Tailscale IP (case-insensitive).
+# Empty = use the only online peer, or prompt if several are online.
+default_device = ""
+
+# Absolute path to the tailscale binary. Empty = look it up in PATH.
+tailscale_bin = ""
+
+# "auto"   — notify on failure, and on success when no tailtoss window is open
+# "always" — always notify
+# "never"  — never notify
+notifications = "auto"
+
+[send]
+# Check `tailscale file cp --targets` before sending, to catch peers that are online
+# but have Taildrop disabled or unsupported.
+verify_target = true
+
+# Abort if a transfer produces no output for this many seconds.
+# Taildrop has no store-and-forward: a send to an unreachable peer would otherwise
+# hang forever, so this is what keeps a keyboard shortcut from wedging.
+stall_timeout_secs = 20
+
+# Hard cap on a whole transfer. 0 = auto: max(120s, size / 200 KiB per second).
+total_timeout_secs = 0
+
+# How often `tailscale file cp` repaints its progress line, in milliseconds.
+# 0 disables progress output entirely.
+progress_interval_ms = 250
+
+# Filenames used for clipboard payloads. {ts} expands to 20260812-143355.
+# Keep the .clip.txt suffix on text: that marker is what makes the receiving
+# device copy the contents straight into its clipboard.
+clip_text_name = "tailtoss-{ts}.clip.txt"
+clip_image_name = "tailtoss-{ts}.png"
+
+# Ask for confirmation in the window above this size, in MiB. 0 = never ask.
+large_file_warn_mib = 512
+
+[receive]
+# Where `tailscale file get --loop` deposits incoming files.
+dir = "~/Downloads/Taildrop"
+
+# What to do when a file of the same name already exists: skip | overwrite | rename
+conflict = "rename"
+
+# Incoming files with this suffix are treated as clipboard text and copied locally.
+clip_suffix = ".clip.txt"
+
+# Never auto-copy a clipboard file larger than this, in bytes.
+max_clip_bytes = 1048576
+
+# Delete the *.clip.txt file after copying its contents into the clipboard.
+delete_clip_files = true
+
+# Show a desktop notification for every received file.
+notify = true
+
+[clipboard]
+# "auto"     — try the wl-paste/wl-copy binaries first, then the in-process protocol
+# "wl-paste" — only the wl-clipboard binaries
+# "native"   — only the in-process wlr/ext data-control implementation
+backend = "auto"
+
+# Seconds to wait for wl-paste / wl-copy before giving up or falling back.
+timeout_secs = 5
+
+[tray]
+enabled = true
+
+# Seconds between device-list refreshes in the tray menu.
+refresh_secs = 15
+
+# Tray icon name, resolved from the icon theme path (see README).
+icon = "tailtoss"
+
+[ui]
+# Seconds between device-list refreshes in the window.
+refresh_secs = 5
+
+# Rows of transfer history shown in the window.
+history_rows = 20
+
+# Remember the last device used instead of always falling back to default_device.
+sticky_target = true

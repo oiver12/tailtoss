@@ -1,0 +1,17 @@
+[Unit]
+Description=tailtoss Taildrop receiver
+Documentation=https://github.com/oliver/tailtoss
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/tailtoss recv
+Restart=always
+RestartSec=5
+Environment=RUST_LOG=info
+
+# Deliberately NOT graphical-session.target: with `loginctl enable-linger` this keeps
+# receiving files while you are logged out. tailtoss recv waits for tailscaled itself,
+# so it needs no network ordering (network-online.target is a system target and has no
+# meaning in a user manager).
+[Install]
+WantedBy=default.target

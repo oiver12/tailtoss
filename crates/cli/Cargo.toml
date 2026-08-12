@@ -1,0 +1,22 @@
+[package]
+name = "tailtoss"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+
+[[bin]]
+name = "tailtoss"
+path = "src/main.rs"
+
+[dependencies]
+tailtoss-core.workspace      = true
+anyhow.workspace             = true
+tracing.workspace            = true
+tracing-subscriber.workspace = true
+serde.workspace              = true
+serde_json.workspace         = true
+clap   = { version = "4.6", features = ["derive", "wrap_help"] }
+ksni   = "0.3.6"
+notify = "8.2"
+tokio  = { workspace = true, features = ["rt-multi-thread", "macros", "process", "time", "fs", "io-util", "sync", "signal"] }

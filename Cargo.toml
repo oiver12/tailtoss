@@ -1,0 +1,36 @@
+[workspace]
+resolver = "3"
+members  = ["crates/core", "crates/cli", "crates/ui"]
+
+[workspace.package]
+version      = "0.1.0"
+edition      = "2024"
+rust-version = "1.90"
+license      = "MIT"
+
+[workspace.dependencies]
+anyhow             = "1.0"
+thiserror          = "2.0"
+serde              = { version = "1.0", features = ["derive"] }
+serde_json         = "1.0"
+toml_edit          = { version = "0.25", features = ["serde"] }
+dirs               = "6.0"
+tracing            = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tokio              = { version = "1.50", default-features = false }
+tokio-stream       = "0.1"
+zbus               = { version = "5.14", default-features = false, features = ["tokio"] }
+futures-util       = { version = "0.3", default-features = false, features = ["std"] }
+rustix             = { version = "1.1", features = ["process"] }
+tempfile           = "3"
+url                = "2.5"
+image              = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }
+tailtoss-core      = { path = "crates/core" }
+
+[profile.release]
+lto           = "thin"
+codegen-units = 1
+strip         = "symbols"
+
+[profile.dev.package."*"]
+opt-level = 2

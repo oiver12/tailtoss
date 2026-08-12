@@ -1,0 +1,10 @@
+// COSMIC custom shortcuts live in:
+//   ~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom
+//
+// Add these entries inside the existing outer { ... } block. Adjust the keys to taste;
+// tailtoss does not grab keys itself (Wayland does not allow it), so COSMIC owns the
+// binding and simply spawns the command.
+
+(modifiers: [Super, Shift], key: "v", description: Some("tailtoss: send clipboard text")): Spawn("tailtoss send-clipboard"),
+(modifiers: [Super, Shift], key: "i", description: Some("tailtoss: send clipboard image")): Spawn("tailtoss send-image"),
+(modifiers: [Super, Shift], key: "t", description: Some("tailtoss: open window")): Spawn("tailtoss ui"),

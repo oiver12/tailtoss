@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.github.oliver.tailtoss</id>
+  <name>tailtoss</name>
+  <summary>Send files and clipboard content over Tailscale Taildrop</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      tailtoss is an AirDrop-like companion for Tailscale's Taildrop on the COSMIC
+      desktop. Drop files on the window, send the clipboard from a keyboard shortcut,
+      and have incoming clipboard text land straight in your local clipboard.
+    </p>
+    <p>
+      Tailscale does all the networking: tailtoss adds no transport, relay or discovery
+      of its own.
+    </p>
+  </description>
+  <launchable type="desktop-id">com.github.oliver.tailtoss.desktop</launchable>
+  <categories>
+    <category>Utility</category>
+    <category>Network</category>
+  </categories>
+</component>

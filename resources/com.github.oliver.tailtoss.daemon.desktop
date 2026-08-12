@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=tailtoss daemon
+Comment=Tray icon, notifications and clipboard sync for Taildrop
+Exec=tailtoss daemon
+Icon=tailtoss
+Terminal=false
+Categories=Utility;Network;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

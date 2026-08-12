@@ -1,0 +1,41 @@
+{
+  "BackendState": "Running",
+  "Self": {
+    "ID": "nQwaiYhCH621CNTRL",
+    "HostName": "pop-os",
+    "DNSName": "pop-os-1.tail3dc510.ts.net.",
+    "OS": "linux",
+    "TailscaleIPs": [
+      "100.96.33.112",
+      "fd7a:115c:a1e0::8001:21b8"
+    ],
+    "LastSeen": "0001-01-01T00:00:00Z",
+    "Online": true
+  },
+  "Peer": {
+    "nodekey:1ca1e02917afa6ec2a093f43303e0a4b048c7f2de2fc269a8f0035ede2d5336a": {
+      "ID": "n5eJDuUxpY11CNTRL",
+      "HostName": "pop-os",
+      "DNSName": "pop-os.tail3dc510.ts.net.",
+      "OS": "linux",
+      "TailscaleIPs": [
+        "100.85.51.107",
+        "fd7a:115c:a1e0::e201:339f"
+      ],
+      "LastSeen": "2026-08-12T08:24:59.1Z",
+      "Online": false
+    },
+    "nodekey:797fc042aeb3c8c4bc08328a1d6e362a45358ade24e699d9c8bf2913e21d0226": {
+      "ID": "npMGfbZvvt11CNTRL",
+      "HostName": "oliverbaumgartner-HP-EliteBook-850-G5",
+      "DNSName": "oliverbaumgartner-hp-elitebook-850-g5.tail3dc510.ts.net.",
+      "OS": "linux",
+      "TailscaleIPs": [
+        "100.93.2.39",
+        "fd7a:115c:a1e0::e232:227"
+      ],
+      "LastSeen": "2026-07-03T10:33:39.1Z",
+      "Online": false
+    }
+  }
+}
