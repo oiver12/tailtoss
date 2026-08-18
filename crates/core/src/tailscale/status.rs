@@ -145,7 +145,7 @@ mod tests {
         assert_eq!(s.BackendState, "Running");
         assert_eq!(s.Peer.len(), 2);
         let me = s.Me.expect("has Self");
-        assert_eq!(me.DNSName, "pop-os-1.tail3dc510.ts.net.");
+        assert_eq!(me.DNSName, "pop-os-1.tailnet-demo.ts.net.");
     }
 
     #[test]
@@ -158,7 +158,7 @@ mod tests {
             .find(|d| d.short_name == "pop-os")
             .unwrap();
         assert_eq!(d.target(), "100.85.51.107:");
-        assert_eq!(d.dns_name, "pop-os.tail3dc510.ts.net");
+        assert_eq!(d.dns_name, "pop-os.tailnet-demo.ts.net");
         assert!(!d.online);
     }
 
@@ -175,7 +175,7 @@ mod tests {
             "pop-os",
             "POP-OS",
             "pop-os:",
-            "pop-os.tail3dc510.ts.net",
+            "pop-os.tailnet-demo.ts.net",
             "100.85.51.107",
         ] {
             assert!(d.matches(needle), "should match {needle}");

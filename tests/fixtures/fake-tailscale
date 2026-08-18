@@ -27,7 +27,7 @@ case "${1:-}" in
         log_argv "file cp $*"
         if [ "${1:-}" = "--targets" ]; then
           printf '100.85.51.107\tpop-os\n'
-          printf '100.93.2.39\toliverbaumgartner-hp-elitebook-850-g5\toffline; last seen 965h10m0s ago\n'
+          printf '100.93.2.39\tspare-laptop\toffline; last seen 965h10m0s ago\n'
           exit 0
         fi
         [ "${FAKE_HANG:-0}" = "1" ] && { sleep 3600; exit 0; }

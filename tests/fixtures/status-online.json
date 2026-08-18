@@ -3,7 +3,7 @@
   "Self": {
     "ID": "nQwaiYhCH621CNTRL",
     "HostName": "pop-os",
-    "DNSName": "pop-os-1.tail3dc510.ts.net.",
+    "DNSName": "pop-os-1.tailnet-demo.ts.net.",
     "OS": "linux",
     "TailscaleIPs": [
       "100.96.33.112",
@@ -16,7 +16,7 @@
     "nodekey:1ca1e02917afa6ec2a093f43303e0a4b048c7f2de2fc269a8f0035ede2d5336a": {
       "ID": "n5eJDuUxpY11CNTRL",
       "HostName": "pop-os",
-      "DNSName": "pop-os.tail3dc510.ts.net.",
+      "DNSName": "pop-os.tailnet-demo.ts.net.",
       "OS": "linux",
       "TailscaleIPs": [
         "100.85.51.107",
@@ -26,8 +26,8 @@
     },
     "nodekey:797fc042aeb3c8c4bc08328a1d6e362a45358ade24e699d9c8bf2913e21d0226": {
       "ID": "npMGfbZvvt11CNTRL",
-      "HostName": "oliverbaumgartner-HP-EliteBook-850-G5",
-      "DNSName": "oliverbaumgartner-hp-elitebook-850-g5.tail3dc510.ts.net.",
+      "HostName": "spare-laptop",
+      "DNSName": "spare-laptop.tailnet-demo.ts.net.",
       "OS": "linux",
       "TailscaleIPs": [
         "100.93.2.39",

@@ -7,6 +7,8 @@ version      = "0.1.0"
 edition      = "2024"
 rust-version = "1.90"
 license      = "MIT"
+repository   = "https://github.com/oiver12/tailtoss"
+homepage     = "https://github.com/oiver12/tailtoss"
 
 [workspace.dependencies]
 anyhow             = "1.0"

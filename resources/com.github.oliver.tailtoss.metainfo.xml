@@ -16,6 +16,8 @@
       of its own.
     </p>
   </description>
+  <url type="homepage">https://github.com/oiver12/tailtoss</url>
+  <url type="bugtracker">https://github.com/oiver12/tailtoss/issues</url>
   <launchable type="desktop-id">com.github.oliver.tailtoss.desktop</launchable>
   <categories>
     <category>Utility</category>
