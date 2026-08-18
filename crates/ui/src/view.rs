@@ -1,7 +1,7 @@
 //! View helpers kept apart from the state machine.
 
-use cosmic::iced::{Alignment, Length};
-use cosmic::widget::{self, button, container, icon, text};
+use cosmic::iced::{Alignment, Length, mouse};
+use cosmic::widget::{self, button, container, icon, mouse_area, text};
 use cosmic::{Apply, Element};
 use tailtoss_core::Device;
 use tailtoss_core::history::{Direction, Entry, Kind};
@@ -23,7 +23,8 @@ pub fn human_bytes(n: u64) -> String {
     }
 }
 
-/// The drop zone. Its border and label change while a drag is hovering.
+/// The drop zone: drop files on it, click it to pick some, or paste with Ctrl+V. Its
+/// border and label change while a drag is hovering.
 pub fn drop_zone(app: &App) -> Element<'_, Message> {
     let target = app.target().map(|d| d.label().to_string());
 
@@ -57,12 +58,22 @@ pub fn drop_zone(app: &App) -> Element<'_, Message> {
         ),
     };
 
+    let idle = !matches!(app.job, Job::Sending { .. }) && !app.dnd_hover;
+
     let mut inner = widget::column::with_capacity(8)
         .spacing(8)
         .align_x(Alignment::Center)
         .push(icon::from_name("document-send-symbolic").size(48))
         .push(text::title3(title))
         .push(text::caption(subtitle));
+
+    // A real button, so the picker is visible rather than a card that happens to be
+    // clickable. The surrounding mouse_area still makes the whole zone a click target.
+    if idle {
+        inner = inner
+            .push(button::standard("Choose files…").on_press(Message::PickFiles))
+            .push(text::caption("or press Ctrl+V to send the clipboard"));
+    }
 
     if let Job::Sending { sent, total, .. } = &app.job
         && *total > 0
@@ -74,7 +85,7 @@ pub fn drop_zone(app: &App) -> Element<'_, Message> {
         );
     }
 
-    container(inner.apply(container).center_x(Length::Fill).padding(24))
+    let zone = container(inner.apply(container).center_x(Length::Fill).padding(24))
         .class(if app.dnd_hover {
             cosmic::theme::Container::Primary
         } else {
@@ -82,7 +93,12 @@ pub fn drop_zone(app: &App) -> Element<'_, Message> {
         })
         .width(Length::Fill)
         .height(Length::Fixed(200.0))
-        .center_y(Length::Fill)
+        .center_y(Length::Fill);
+
+    // A mouse_area rather than a button, so the card keeps its own styling.
+    mouse_area(zone)
+        .on_press(Message::PickFiles)
+        .interaction(mouse::Interaction::Pointer)
         .into()
 }
 

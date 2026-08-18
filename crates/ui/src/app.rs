@@ -5,12 +5,14 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use cosmic::app::{Core, Task};
-use cosmic::iced::{Alignment, Length, Subscription, window};
+use cosmic::dialog::file_chooser;
+use cosmic::iced::{Alignment, Length, Subscription, keyboard, window};
 use cosmic::prelude::*;
 use cosmic::widget::{self, button, container, dnd_destination, scrollable, text};
+use tailtoss_core::clipboard::Clipboard;
 use tailtoss_core::history::{self, Direction, Entry, Kind};
 use tailtoss_core::tailscale::Health;
-use tailtoss_core::{Config, Device, Tailscale};
+use tailtoss_core::{Config, Device, Tailscale, payload};
 
 use crate::view;
 
@@ -54,7 +56,10 @@ pub enum Message {
     DndLeave,
     DndFinish(String, Vec<u8>),
     DndPortalKey(String),
-    DndPaths(Result<Vec<PathBuf>, String>),
+    /// Files to send, from a drop, the file chooser or the clipboard.
+    Paths(Result<Vec<PathBuf>, String>),
+    PickFiles,
+    Paste,
     SendFinished(Result<String, String>),
     OpenReceiveDir,
     DismissBanner,
@@ -142,35 +147,15 @@ impl App {
 
         let cfg = Arc::new(self.cfg.clone());
         Task::perform(
-            async move {
-                let ts = Tailscale::discover(&cfg).map_err(|e| e.to_string())?;
-                let bytes = paths
-                    .iter()
-                    .filter_map(|p| std::fs::metadata(p).ok())
-                    .map(|m| m.len())
-                    .sum::<u64>();
-
-                let result = ts.send(&dev, &paths, None, None).await;
-
-                let mut entry = Entry::now(Kind::File, Direction::Sent, label.clone())
-                    .device(dev.label())
-                    .bytes(bytes);
-                if paths.len() == 1 {
-                    entry = entry.path(paths[0].display().to_string());
-                }
-                match result {
-                    Ok(_) => {
-                        history::append(&entry);
-                        Ok(format!("Sent {label} to {}", dev.label()))
-                    }
-                    Err(e) => {
-                        history::append(&entry.failed(&e));
-                        Err(e.to_string())
-                    }
-                }
-            },
+            async move { send_files(&cfg, &dev, &paths, None, Kind::File, label).await },
             |r| cosmic::Action::App(Message::SendFinished(r)),
         )
+    }
+
+    /// True while a transfer is running, so a stray click or keystroke cannot start a
+    /// second one over the top of the progress display.
+    fn busy(&self) -> bool {
+        matches!(self.job, Job::Sending { .. })
     }
 }
 
@@ -225,8 +210,20 @@ impl cosmic::Application for App {
             ))
             .map(|_| Message::Tick),
             // Refresh on focus, so the list is never stale when you come back to it.
-            cosmic::iced::event::listen_with(|event, _, _| match event {
+            cosmic::iced::event::listen_with(|event, status, _| match event {
                 cosmic::iced::Event::Window(window::Event::Focused) => Some(Message::Refresh),
+                // Ctrl+V sends the clipboard. Ignore it once a widget has claimed the
+                // paste for itself, so a future text field keeps its own behaviour.
+                cosmic::iced::Event::Keyboard(keyboard::Event::KeyPressed {
+                    key,
+                    modifiers,
+                    ..
+                }) if status == cosmic::iced::event::Status::Ignored
+                    && modifiers.control()
+                    && matches!(key.as_ref(), keyboard::Key::Character("v")) =>
+                {
+                    Some(Message::Paste)
+                }
                 _ => None,
             }),
         ])
@@ -272,7 +269,7 @@ impl cosmic::Application for App {
                 self.dnd_hover = false;
                 // A portal file transfer: resolve the key into real paths.
                 return cosmic::command::file_transfer_receive(key).map(|res| {
-                    cosmic::Action::App(Message::DndPaths(
+                    cosmic::Action::App(Message::Paths(
                         res.map(|v| v.into_iter().map(PathBuf::from).collect())
                             .map_err(|e| e.to_string()),
                     ))
@@ -281,13 +278,11 @@ impl cosmic::Application for App {
             Message::DndFinish(mime, data) => {
                 self.dnd_hover = false;
                 if mime == "text/uri-list" {
-                    return Task::done(cosmic::Action::App(Message::DndPaths(parse_uri_list(
-                        &data,
-                    ))));
+                    return Task::done(cosmic::Action::App(Message::Paths(parse_uri_list(&data))));
                 }
                 tracing::debug!(%mime, "ignoring drop of an unsupported type");
             }
-            Message::DndPaths(Ok(paths)) => {
+            Message::Paths(Ok(paths)) => {
                 let (files, dirs): (Vec<PathBuf>, Vec<PathBuf>) =
                     paths.into_iter().partition(|p| p.is_file());
                 if !dirs.is_empty() {
@@ -298,7 +293,31 @@ impl cosmic::Application for App {
                     return self.send(files);
                 }
             }
-            Message::DndPaths(Err(e)) => self.job = Job::Failed(e),
+            Message::Paths(Err(e)) => self.job = Job::Failed(e),
+            Message::PickFiles => {
+                if self.busy() {
+                    return Task::none();
+                }
+                return Task::perform(pick_files(), |r| cosmic::Action::App(Message::Paths(r)));
+            }
+            Message::Paste => {
+                if self.busy() {
+                    return Task::none();
+                }
+                let Some(dev) = self.target().cloned() else {
+                    self.job = Job::Failed("Select a device first.".into());
+                    return Task::none();
+                };
+                self.job = Job::Sending {
+                    name: "the clipboard".into(),
+                    sent: 0,
+                    total: 0,
+                };
+                let cfg = Arc::new(self.cfg.clone());
+                return Task::perform(send_clipboard(cfg, dev), |r| {
+                    cosmic::Action::App(Message::SendFinished(r))
+                });
+            }
             Message::SendFinished(Ok(msg)) => {
                 self.job = Job::Done(msg);
                 self.reload_history();
@@ -382,6 +401,126 @@ impl cosmic::Application for App {
     }
 }
 
+/// Run one Taildrop send and record it in the history, exactly as the CLI does.
+async fn send_files(
+    cfg: &Config,
+    dev: &Device,
+    paths: &[PathBuf],
+    name: Option<&str>,
+    kind: Kind,
+    label: String,
+) -> Result<String, String> {
+    let ts = Tailscale::discover(cfg).map_err(|e| e.to_string())?;
+    let bytes = paths
+        .iter()
+        .filter_map(|p| std::fs::metadata(p).ok())
+        .map(|m| m.len())
+        .sum::<u64>();
+
+    let result = ts.send(dev, paths, name, None).await;
+
+    let mut entry = Entry::now(kind, Direction::Sent, label.clone())
+        .device(dev.label())
+        .bytes(bytes);
+    // Only a real file is worth recording a path for; staged payloads are gone by the
+    // time anyone reads the history back.
+    if kind == Kind::File && paths.len() == 1 {
+        entry = entry.path(paths[0].display().to_string());
+    }
+
+    match result {
+        Ok(_) => {
+            history::append(&entry);
+            Ok(format!("Sent {label} to {}", dev.label()))
+        }
+        Err(e) => {
+            history::append(&entry.failed(&e));
+            Err(e.to_string())
+        }
+    }
+}
+
+/// The portal file chooser. Cancelling is not a failure: it yields nothing to send.
+async fn pick_files() -> Result<Vec<PathBuf>, String> {
+    let dialog = file_chooser::open::Dialog::new()
+        .title("Send files with tailtoss")
+        .accept_label("Send");
+    match dialog.open_files().await {
+        Ok(response) => Ok(response
+            .urls()
+            .iter()
+            .filter_map(|u| u.to_file_path().ok())
+            .collect()),
+        Err(file_chooser::Error::Cancelled) => Ok(Vec::new()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// MIME types a file manager offers after copying files. COSMIC Files and Nautilus
+/// both prefix the payload with a `copy`/`cut` line, which the URI parser skips.
+const COPIED_FILE_MIMES: [&str; 2] = ["x-special/gnome-copied-files", "text/uri-list"];
+
+/// Send whatever is on the clipboard. Copied files go as they are; text and images are
+/// staged into `$XDG_RUNTIME_DIR` first, because Taildrop only moves files.
+async fn send_clipboard(cfg: Arc<Config>, dev: Device) -> Result<String, String> {
+    let clip = Clipboard::new(&cfg.clipboard);
+    let types = clip.list_types().await.map_err(|e| e.to_string())?;
+
+    for mime in COPIED_FILE_MIMES {
+        if !types.iter().any(|t| t.eq_ignore_ascii_case(mime)) {
+            continue;
+        }
+        let data = clip.read_mime(mime).await.map_err(|e| e.to_string())?;
+        let paths = parse_uri_list(&data)?;
+        let files: Vec<PathBuf> = paths.into_iter().filter(|p| p.is_file()).collect();
+        if files.is_empty() {
+            return Err("Taildrop cannot send folders — compress them first.".into());
+        }
+        let label = match files.as_slice() {
+            [one] => one
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("file")
+                .to_string(),
+            many => format!("{} files", many.len()),
+        };
+        return send_files(&cfg, &dev, &files, None, Kind::File, label).await;
+    }
+
+    if types.iter().any(|t| t.starts_with("image/")) {
+        let png = clip.read_image().await.map_err(|e| e.to_string())?;
+        let staged =
+            payload::stage_png(&png, &cfg.send.clip_image_name).map_err(|e| e.to_string())?;
+        let name = staged.file_name();
+        // `staged` lives until this function returns, so the file outlives the send.
+        return send_files(
+            &cfg,
+            &dev,
+            &[staged.path().to_path_buf()],
+            Some(&name),
+            Kind::ClipImage,
+            name.clone(),
+        )
+        .await;
+    }
+
+    let text = clip.read_text().await.map_err(|e| e.to_string())?;
+    if text.trim().is_empty() {
+        return Err("There is nothing on the clipboard to send.".into());
+    }
+    let staged = payload::stage_text(&text, &cfg.send.clip_text_name).map_err(|e| e.to_string())?;
+    let name = staged.file_name();
+    send_files(
+        &cfg,
+        &dev,
+        &[staged.path().to_path_buf()],
+        Some(&name),
+        Kind::ClipText,
+        name.clone(),
+    )
+    .await
+}
+
 /// Parse a `text/uri-list` payload into local paths, ignoring comments and non-file URIs.
 fn parse_uri_list(data: &[u8]) -> Result<Vec<PathBuf>, String> {
     let text = String::from_utf8_lossy(data);
@@ -433,6 +572,17 @@ mod tests {
     fn rejects_remote_uris() {
         assert!(parse_uri_list(b"https://example.com/x\r\n").is_err());
         assert!(parse_uri_list(b"").is_err());
+    }
+
+    /// What a file manager puts on the clipboard after a copy: a `copy`/`cut` verb
+    /// line, then the URIs. The verb is not a URI and must simply be skipped.
+    #[test]
+    fn parses_gnome_copied_files() {
+        let paths = parse_uri_list(b"copy\nfile:///tmp/a.txt\nfile:///tmp/b.txt").expect("parsed");
+        assert_eq!(
+            paths,
+            vec![PathBuf::from("/tmp/a.txt"), PathBuf::from("/tmp/b.txt")]
+        );
     }
 
     #[test]

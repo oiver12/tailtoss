@@ -155,7 +155,11 @@ impl Clipboard {
             .map_err(|e| Error::Io(std::io::Error::other(e)))?
     }
 
-    async fn read_mime(&self, mime: &str) -> Result<Vec<u8>> {
+    /// Read one MIME type verbatim. Prefer [`Clipboard::read_text`] or
+    /// [`Clipboard::read_image`] when any representation will do; this is for callers
+    /// that need a specific one, such as the `text/uri-list` a file manager offers
+    /// after a copy.
+    pub async fn read_mime(&self, mime: &str) -> Result<Vec<u8>> {
         Self::require_wayland()?;
         let mut last = Error::ClipboardUnavailable;
         for backend in &self.order {

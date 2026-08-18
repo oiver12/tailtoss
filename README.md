@@ -16,7 +16,7 @@ queueing** of its own — it is a friendly shell around three commands:
 
 ## Features
 
-- **Window** with a drag-and-drop zone, a device list with online indicators, and recent transfers.
+- **Window** with a send zone — drop files on it, click it to pick some, or press **Ctrl+V** to send whatever is on the clipboard — a device list with online indicators, and recent transfers.
 - **Tray icon** (StatusNotifierItem) with quick clipboard sends and a target picker.
 - **Clipboard → device**: text becomes a `.clip.txt`, images become a `.png`.
 - **Two-way clipboard sync**: an incoming `*.clip.txt` is copied into your clipboard automatically.
